@@ -2,7 +2,7 @@ import { ESCAPE, type KeyInit, letterKey, select, sendKey } from "../commands";
 import { cssString } from "../equation";
 import { DRAWN } from "../model/blocks";
 import { carry } from "../model/carry";
-import { type Parsed, parse, stopsAt, toModel, toSource } from "../model/parse";
+import { type Parsed, parse, toModel, toSource } from "../model/parse";
 import { fromSpans, MENTION_CHAR, type Span, toSpans } from "../model/rich-text";
 import { parseOptions, type SourceOptions, serialize } from "../model/serialize";
 import type { BlockStore, BlockValue, Internals } from "../notion/internals";
@@ -81,6 +81,8 @@ const WRAPS: Record<
   h: { open: "==", close: "==", shift: true, syntax: "highlight" },
   k: { open: "[", close: "]()" },
 };
+
+const GRAPHEMES = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
 /** Shortcuts the browser handles in the editor itself. */
 const NATIVE_SHORTCUTS = new Set(["a", "c", "x", "v"]);
@@ -548,22 +550,19 @@ export class Session {
   }
 
   /**
-   * Moves the caret a character along, past offsets inside markers at the edges of formatting,
-   * as when arrowing in from another block.
+   * Moves the caret a character along, markers included. The browser would move past hidden
+   * markers, into the text of a run.
    */
-  private step(direction: "forward" | "backward") {
-    const selection = document.getSelection();
-    let caret = this.caret();
-    while (selection) {
-      // Markers show by where the caret is, and the browser moves past hidden ones.
-      this.reveal(caret);
-      selection.modify("move", direction, "character");
-      const next = this.caret();
-      if (next === caret) break;
-      caret = next;
-      if (stopsAt(this.parsed, caret)) break;
-    }
-    this.reveal(caret);
+  private step(forward: boolean) {
+    const caret = this.caret();
+    const starts = [...GRAPHEMES.segment(this.source)].map((segment) => segment.index);
+    starts.push(this.source.length);
+    const target = forward
+      ? starts.find((index) => index > caret)
+      : starts.filter((index) => index < caret).at(-1);
+    if (target === undefined) return;
+    this.reveal(target);
+    select(rangeAt(this.el, target));
   }
 
   /** Arrow keys past the first or last line leave the block, like in Notion. */
@@ -647,7 +646,7 @@ export class Session {
         if (caret === (left ? 0 : this.source.length)) {
           this.host.navigate(this, left ? "left" : "right", 0);
         } else {
-          this.step(left ? "backward" : "forward");
+          this.step(!left);
         }
         return;
       }
