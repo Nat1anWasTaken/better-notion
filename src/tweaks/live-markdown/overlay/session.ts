@@ -2,7 +2,7 @@ import { ESCAPE, type KeyInit, letterKey, select, sendKey } from "../commands";
 import { cssString } from "../equation";
 import { DRAWN } from "../model/blocks";
 import { carry } from "../model/carry";
-import { type Parsed, parse, toModel, toSource } from "../model/parse";
+import { type Parsed, parse, stopsAt, toModel, toSource } from "../model/parse";
 import { fromSpans, MENTION_CHAR, type Span, toSpans } from "../model/rich-text";
 import { parseOptions, type SourceOptions, serialize } from "../model/serialize";
 import type { BlockStore, BlockValue, Internals } from "../notion/internals";
@@ -547,6 +547,25 @@ export class Session {
     return textOffset(this.el, node, selection.anchorOffset);
   }
 
+  /**
+   * Moves the caret a character along, past offsets inside markers at the edges of formatting,
+   * as when arrowing in from another block.
+   */
+  private step(direction: "forward" | "backward") {
+    const selection = document.getSelection();
+    let caret = this.caret();
+    while (selection) {
+      // Markers show by where the caret is, and the browser moves past hidden ones.
+      this.reveal(caret);
+      selection.modify("move", direction, "character");
+      const next = this.caret();
+      if (next === caret) break;
+      caret = next;
+      if (stopsAt(this.parsed, caret)) break;
+    }
+    this.reveal(caret);
+  }
+
   /** Arrow keys past the first or last line leave the block, like in Notion. */
   private watchVertical(direction: "up" | "down") {
     const before = caretRect(this.el);
@@ -623,9 +642,13 @@ export class Session {
       case "ArrowLeft":
       case "ArrowRight": {
         const left = event.key === "ArrowLeft";
-        if (!collapsed || event.shiftKey || caret !== (left ? 0 : this.source.length)) return;
+        if (!collapsed || event.shiftKey) return;
         handled();
-        this.host.navigate(this, left ? "left" : "right", 0);
+        if (caret === (left ? 0 : this.source.length)) {
+          this.host.navigate(this, left ? "left" : "right", 0);
+        } else {
+          this.step(left ? "backward" : "forward");
+        }
         return;
       }
       case "ArrowUp":

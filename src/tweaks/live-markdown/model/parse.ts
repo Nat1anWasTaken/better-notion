@@ -24,6 +24,8 @@ export interface Parsed {
   pieces: Piece[];
   /** Source range of each formatted run, from its opening marker to its closing one. */
   runs: [number, number][];
+  /** Source range of each link's URL, inside its closing marker. */
+  urls: [number, number][];
 }
 
 export interface ParseOptions extends Syntax {
@@ -182,6 +184,7 @@ export function parse(src: string, options: ParseOptions): Parsed {
   const spans: Span[] = [];
   const pieces: Piece[] = [];
   const runs: [number, number][] = [];
+  const urls: [number, number][] = [];
   let model = 0;
   if (prefix)
     pieces.push({ start: 0, end: prefix, kind: "marker", model, run: -1, formats: new Map() });
@@ -220,6 +223,7 @@ export function parse(src: string, options: ParseOptions): Parsed {
         marker(node.close, run, inner);
       } else {
         const run = runs.push([node.open[0], node.close[1]]) - 1;
+        if (node.format === "link") urls.push([node.close[0] + 2, node.close[1] - 1]);
         const inner = new Map([...formats, [node.format, node.value]]);
         marker(node.open, run, inner);
         walk(node.children, inner);
@@ -229,7 +233,7 @@ export function parse(src: string, options: ParseOptions): Parsed {
   };
   walk(parseInline(src, prefix, options), new Map());
 
-  return { type, prefix, spans: normalize(spans), pieces, runs };
+  return { type, prefix, spans: normalize(spans), pieces, runs, urls };
 }
 
 function length(piece: Piece): number {
@@ -269,4 +273,19 @@ export function toSource({ pieces, prefix }: Parsed, model: number): number {
     at = piece.end;
   }
   return at;
+}
+
+/**
+ * Whether the caret stops at a source offset when moved with ← or →. It skips the offsets
+ * `toSource` never gives, inside markers at the edges of formatting, but not those in the block
+ * prefix, an equation's TeX or a link's URL, which are edited there.
+ */
+export function stopsAt(parsed: Parsed, offset: number): boolean {
+  if (offset <= parsed.prefix) return true;
+  const inside = ([start, end]: readonly [number, number]) => start <= offset && offset <= end;
+  if (parsed.urls.some(inside)) return true;
+  if (parsed.pieces.some((piece) => piece.kind === "atom" && inside([piece.start, piece.end]))) {
+    return true;
+  }
+  return toSource(parsed, toModel(parsed.pieces, offset)) === offset;
 }

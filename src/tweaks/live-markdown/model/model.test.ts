@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { matchPrefix } from "./blocks";
 import { carry } from "./carry";
-import { parse, toModel, toSource } from "./parse";
+import { parse, stopsAt, toModel, toSource } from "./parse";
 import { fromSpans, type RichText, type Span, toSpans } from "./rich-text";
 import { parseOptions, type SourceOptions, serialize } from "./serialize";
 
@@ -164,6 +164,21 @@ describe("parse", () => {
       toSource(parse(source, parseOptions("header", OPTIONS)), model);
     expect(heading("# **a**", 0)).toBe(2);
     expect(heading("# ", 0)).toBe(2);
+  });
+
+  it("stops arrow keys outside the markers at the edges of runs", () => {
+    const stops = (source: string, type = "text") => {
+      const parsed = parse(source, parseOptions(type, OPTIONS));
+      return [...Array(source.length + 1).keys()].filter((offset) => stopsAt(parsed, offset));
+    };
+    expect(stops("a **bc** d")).toEqual([0, 1, 2, 5, 8, 9, 10]);
+    expect(stops("**a**")).toEqual([0, 5]);
+    expect(stops("a\\*b")).toEqual([0, 1, 3, 4]);
+    // The prefix, TeX and URL stay editable.
+    expect(stops("## a", "sub_header")).toEqual([0, 1, 2, 3, 4]);
+    expect(stops("a$x$b")).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(stops("[ab](u)")).toEqual([0, 2, 5, 6, 7]);
+    expect(stops("")).toEqual([0]);
   });
 
   it("handles pathological input quickly", () => {
