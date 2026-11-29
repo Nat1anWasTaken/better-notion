@@ -14,6 +14,9 @@ A userscript with my personal tweaks to Notion.
   Backspace, Tab and Shift-Tab split, merge and move blocks as in Notion, and `/`, `@` and `[[`
   open Notion's menus. Edits are saved through Notion's own transactions, so they sync, show up for
   collaborators and undo with ⌘Z.
+- **Click to edit**: a click in a block's padding, beside its text, puts the caret in the nearest
+  text instead of selecting the whole block, and a drag from there selects text. Blocks are still
+  selected from the drag handle or by dragging from outside them.
 
 ## Settings
 
