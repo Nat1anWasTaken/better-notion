@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1](https://github.com/Nat1anWasTaken/better-notion/compare/better-notion-v0.4.0...better-notion-v0.4.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* **live-markdown:** move the arrow keys through markers one character at a time ([ae9a01d](https://github.com/Nat1anWasTaken/better-notion/commit/ae9a01d0e59ce1ca1fa8fafc8a881e25c989a051))
+
 ## [0.4.0](https://github.com/Nat1anWasTaken/better-notion/compare/better-notion-v0.3.3...better-notion-v0.4.0) (2026-11-29)
 
 
