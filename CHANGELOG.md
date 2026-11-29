@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.0](https://github.com/Nat1anWasTaken/better-notion/compare/better-notion-v0.3.3...better-notion-v0.4.0) (2026-11-29)
+
+
+### Features
+
+* **click-to-edit:** edit text when clicking beside it instead of selecting the block ([46018e6](https://github.com/Nat1anWasTaken/better-notion/commit/46018e61c0668ff46cf0baa376f8094b1afddf85))
+* **live-markdown:** skip marker offsets with the arrow keys ([7b06c10](https://github.com/Nat1anWasTaken/better-notion/commit/7b06c10a8e0b651f200bbeaf10c03299c8a2ee56))
+
 ## [0.3.3](https://github.com/Nat1anWasTaken/better-notion/compare/better-notion-v0.3.2...better-notion-v0.3.3) (2026-11-28)
 
 
