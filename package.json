@@ -27,14 +27,14 @@
   "packageManager": "pnpm@12.23.0",
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
-    "@commitlint/cli": "^21.2.4",
-    "@commitlint/config-conventional": "^21.2.4",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
     "happy-dom": "^21.0.4",
     "simple-git-hooks": "^2.14.0",
     "typescript": "^7.0.2",
-    "vite": "^8.3.8",
+    "vite": "^8.4.0",
     "vite-plugin-monkey": "^8.1.1",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   },
   "simple-git-hooks": {
     "commit-msg": "pnpm exec commitlint --edit \"$1\""
